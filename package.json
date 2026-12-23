@@ -1,0 +1,35 @@
+{
+  "name": "ai-tech-daily",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "AI 与科技领域每日资讯：服务端聚合公开 RSS/Atom 源，本地缓存，报纸式阅读界面",
+  "engines": {
+    "node": ">=20.19"
+  },
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "build": "vite build && tsc -p tsconfig.server.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "start": "npm run build && node dist-server/index.js",
+    "serve": "node dist-server/index.js"
+  },
+  "dependencies": {
+    "compression": "^1.8.2",
+    "express": "^4.22.3",
+    "fast-xml-parser": "^5.12.1",
+    "undici": "^8.14.1"
+  },
+  "devDependencies": {
+    "@types/compression": "^1.8.1",
+    "@types/express": "^5.0.6",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.4.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.5"
+  }
+}
