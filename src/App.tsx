@@ -93,6 +93,11 @@ export default function App() {
     })
   }, [updatePrefs])
 
+  const pickSource = useCallback((id: string | null) => {
+    setSourceId((prev) => (prev === id ? null : id))
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }, [])
+
   const handlers: RowHandlers = useMemo(
     () => ({
       isNew: (id) => newIds.has(id),
@@ -105,12 +110,9 @@ export default function App() {
           ...prev,
           savedIds: prev.savedIds.includes(id) ? prev.savedIds.filter((x) => x !== id) : [id, ...prev.savedIds],
         })),
-      onPickSource: (id) => {
-        setSourceId((prev) => (prev === id ? null : id))
-        window.scrollTo({ top: 0, behavior: 'smooth' })
-      },
+      onPickSource: (id) => pickSource(id),
     }),
-    [newIds, readSet, savedSet, markRead, updatePrefs],
+    [newIds, readSet, savedSet, markRead, updatePrefs, pickSource],
   )
 
   const terms = query.toLowerCase().split(/\s+/).filter(Boolean)
@@ -264,10 +266,9 @@ export default function App() {
               refreshing={state?.refreshing ?? false}
               refreshMinutes={state?.refreshMinutes ?? 10}
               activeSource={sourceId}
-              onPickSource={handlers.onPickSource}
+              onPickSource={pickSource}
               saved={savedItems}
               sourcesById={sourcesById}
-              now={now}
               onUnsave={handlers.onToggleSaved}
             />
           </div>
@@ -298,7 +299,7 @@ export default function App() {
           tab={sheet}
           onTab={setSheet}
           onClose={() => setSheet(null)}
-          rail={{ activeSource: sourceId, onPickSource: handlers.onPickSource, saved: savedItems, sourcesById, now, onUnsave: handlers.onToggleSaved }}
+          rail={{ activeSource: sourceId, onPickSource: pickSource, saved: savedItems, sourcesById, onUnsave: handlers.onToggleSaved }}
         />
       )}
     </div>

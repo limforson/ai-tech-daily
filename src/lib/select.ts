@@ -1,4 +1,4 @@
-import type { Item } from '../shared/types'
+import type { Item } from '../../shared/types'
 
 const AI_WORDS = /\b(ai|llm|gpt|claude|gemini|openai|anthropic|deepmind|agent|model|nvidia|chip|robot)\b|人工智能|大?模型|智能体|机器人|芯片|英伟达/i
 

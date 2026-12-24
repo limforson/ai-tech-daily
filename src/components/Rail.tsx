@@ -10,7 +10,6 @@ interface RailProps {
   onPickSource: (id: string | null) => void
   saved: Item[]
   sourcesById: Map<string, SourceInfo>
-  now: Date
   onUnsave: (id: string) => void
 }
 
@@ -109,7 +108,7 @@ interface SheetProps {
   tab: 'sources' | 'saved'
   onTab: (tab: 'sources' | 'saved') => void
   onClose: () => void
-  rail: Omit<RailProps, 'sources' | 'refreshing'>
+  rail: Pick<RailProps, 'activeSource' | 'onPickSource' | 'saved' | 'sourcesById' | 'onUnsave'>
 }
 
 /** 手机端：来源与稍后读放进底部抽屉 */

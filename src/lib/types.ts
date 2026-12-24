@@ -1,4 +1,4 @@
-import type { FeedState, Item } from '../shared/types'
+import type { FeedState, Item } from '../../shared/types'
 
 export interface Boot {
   state: FeedState
