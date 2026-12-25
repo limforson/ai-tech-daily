@@ -1,21 +1,9 @@
 import { articleData } from './lib/site'
 import { useEffect, useState } from 'react'
-import type { Item } from '../shared/types'
-import { usePrefs } from './lib/storage'
-
-/** 详情接口先返回标题和来源，正文为空字符串时只展示摘要。 */
-interface Detail {
-  /** 当前文章的列表信息。 */
-  item: Item
-  /** 原始发布站点。 */
-  source: string
-  /** 仅使用服务端经过白名单清洗的排版内容。 */
-  html?: string
-}
+import { cacheArticle, readArticle, type Detail } from './lib/storage'
 
 /** 独立阅读页，支持直接访问和刷新，退出时终止轮询。 */
 export default function Article({ id }: { id: string }) {
-  usePrefs()
   const [detail, setDetail] = useState<Detail>()
   const [error, setError] = useState('')
 
@@ -33,6 +21,8 @@ export default function Article({ id }: { id: string }) {
         if (!response.ok) throw new Error()
         const data: Detail = await response.json()
         if (controller.signal.aborted) return
+        if (data.item.id !== id) throw new Error()
+        if (response.status === 200 && data.html) void cacheArticle(data)
         setDetail(data)
         document.title = data.item.title + ' · AI 科技日报'
         if (response.status === 202) {
@@ -43,16 +33,29 @@ export default function Article({ id }: { id: string }) {
         if (!controller.signal.aborted) setError('暂时无法加载文章，请稍后刷新。')
       }
     }
-    void load()
+    // 先查本机正文，未命中时才发起网络请求，回退摘要不占用正文缓存。
+    void readArticle(id).then(cached => {
+      if (controller.signal.aborted) return
+      if (!cached) return load()
+      setDetail(cached)
+      document.title = cached.item.title + ' · AI 科技日报'
+    })
     return () => {
       controller.abort()
       window.clearTimeout(timer)
     }
   }, [id])
 
+  /** 列表打开的文章后退到原历史记录，外部直达保留首页链接。 */
+  function returnHome(event: React.MouseEvent<HTMLAnchorElement>) {
+    if (history.state?.dailyArticle !== id || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+    event.preventDefault()
+    history.back()
+  }
+
   return (
     <main className="reader">
-      <a className="reader-home" href={import.meta.env.BASE_URL}>← AI 科技日报</a>
+      <a className="reader-home" onClick={returnHome} href={import.meta.env.BASE_URL}>← AI 科技日报</a>
       {detail && (
         <article>
           <h1>{detail.item.title}</h1>

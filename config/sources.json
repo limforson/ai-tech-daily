@@ -4,14 +4,14 @@
     { "id": "openai", "name": "OpenAI", "lang": "en", "type": "rss", "url": "https://openai.com/news/rss.xml", "home": "https://openai.com/news/", "weight": 3, "topic": "product", "maxItems": 30 },
     { "id": "deepmind", "name": "Google DeepMind", "lang": "en", "type": "rss", "url": "https://deepmind.google/blog/rss.xml", "home": "https://deepmind.google/blog/", "weight": 3, "topic": "model", "maxItems": 30 },
     { "id": "anthropic", "name": "Anthropic", "lang": "en", "type": "html", "url": "https://www.anthropic.com/news", "home": "https://www.anthropic.com/news", "linkPrefix": "/news/", "weight": 3, "maxItems": 30 },
-    { "id": "huggingface", "name": "Hugging Face Blog", "lang": "en", "type": "rss", "url": "https://huggingface.co/blog/feed.xml", "home": "https://huggingface.co/blog", "weight": 2, "topic": "model", "maxItems": 20 },
-
     { "id": "hackernews", "name": "Hacker News", "lang": "en", "type": "rss", "url": "https://hnrss.org/frontpage", "home": "https://news.ycombinator.com/", "weight": 2, "maxItems": 30, "hackerNews": true },
     { "id": "verge", "name": "The Verge · AI", "lang": "en", "type": "rss", "url": "https://www.theverge.com/rss/ai-artificial-intelligence/index.xml", "home": "https://www.theverge.com/ai-artificial-intelligence", "weight": 2, "maxItems": 30 },
     { "id": "techcrunch", "name": "TechCrunch · AI", "lang": "en", "type": "rss", "url": "https://techcrunch.com/category/artificial-intelligence/feed/", "home": "https://techcrunch.com/category/artificial-intelligence/", "weight": 2, "topic": "startup", "maxItems": 30 },
     { "id": "wired", "name": "WIRED", "lang": "en", "type": "rss", "url": "https://www.wired.com/feed/rss", "home": "https://www.wired.com/", "weight": 2, "maxItems": 20 },
     { "id": "simonwillison", "name": "Simon Willison", "lang": "en", "type": "rss", "url": "https://simonwillison.net/atom/everything/", "home": "https://simonwillison.net/", "weight": 2, "topic": "opinion", "maxItems": 20 },
 
+    { "id": "zhihu", "name": "知乎", "lang": "zh", "type": "zhihu", "url": "https://api.zhihu.com/topstory/hot-list?limit=50", "home": "https://www.zhihu.com/hot", "weight": 1, "maxItems": 30 },
+    { "id": "juejin", "name": "掘金", "lang": "zh", "type": "juejin", "url": "https://api.juejin.cn/content_api/v1/content/article_rank?category_id=1&type=hot", "home": "https://juejin.cn/hot/articles", "weight": 2, "maxItems": 30 },
     { "id": "qbitai", "name": "量子位", "lang": "zh", "type": "rss", "url": "https://www.qbitai.com/feed", "home": "https://www.qbitai.com/", "weight": 2, "topic": "model", "maxItems": 30 },
     { "id": "36kr", "name": "36氪", "lang": "zh", "type": "rss", "url": "https://www.36kr.com/feed", "home": "https://36kr.com/", "weight": 2, "topic": "startup", "maxItems": 30 },
     { "id": "ithome", "name": "IT之家", "lang": "zh", "type": "rss", "url": "https://www.ithome.com/rss/", "home": "https://www.ithome.com/", "weight": 1, "topic": "hardware", "maxItems": 40, "summaryStrip": "^IT之家\\s*\\d+\\s*月\\s*\\d+\\s*日消息[，,]?" },

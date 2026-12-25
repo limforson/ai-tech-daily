@@ -46,7 +46,8 @@ export interface SourceConfig {
   id: string
   name: string
   lang: 'zh' | 'en'
-  type: 'rss' | 'html'
+  /** 通用订阅、网页列表或指定平台的公开榜单。 */
+  type: 'rss' | 'html' | 'zhihu' | 'juejin'
   url: string
   home: string
   /** 编辑权重 1-3：数值越高越容易被选为头条/要闻 */

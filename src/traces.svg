@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 62" preserveAspectRatio="xMidYMid meet" fill="none" stroke="black">
+  <defs>
+    <linearGradient id="fade">
+      <stop stop-opacity="0"/><stop offset=".23"/><stop offset=".77"/><stop offset="1" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <path stroke="url(#fade)" d="M0 24H82L98 8H172L198 34H235L249 20H316L328 8H433L449 24H520
+    M12 32H86L102 16H168L194 42H239L253 28H320L332 16H429L445 32H508
+    M38 40H120L134 26H162L186 50H245L259 36H359L377 54H473
+    M63 51H104L120 35H139 M213 23H225L241 7H273 M291 46H350L363 59H415
+    M349 26H388L402 40H500"/>
+  <g fill="black" stroke="none">
+    <circle cx="139" cy="35" r="2.5"/><circle cx="213" cy="23" r="2"/>
+    <circle cx="273" cy="7" r="2"/><circle cx="291" cy="46" r="2.5"/>
+    <circle cx="349" cy="26" r="2"/><circle cx="359" cy="36" r="2.5"/>
+  </g>
+</svg>

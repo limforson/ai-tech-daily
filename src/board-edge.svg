@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="360" height="840" viewBox="0 0 360 840" fill="none" stroke="#817969" stroke-linejoin="round">
+  <!-- 跨上下边缘的线路首尾对齐，支路以空心焊盘收尾。 -->
+  <g stroke-width="1.1">
+    <path d="M25 0v98l38 38v79l-48 48v119l64 64v106l-54 54v234"/>
+    <path d="M34 0v94l38 38v87l-48 48v111l64 64v114l-54 54v105l42 42v41l-42 42"/>
+    <path d="M43 0v90l38 38v95l-48 48v103l64 64v122l-54 54v97l42 42v45l-42 42"/>
+    <path d="M0 45h13l13 13M0 323h15M0 447h21l31 31v63l-52 52M0 650h13v87l45 45v20"/>
+    <path d="M83 27v45l34 34v145l-58 58v37l63 63v151l-38 38v52"/>
+    <path d="M97 55v11l31 31v159l-58 58v27l63 63v186l-36 36v43l54 54v78"/>
+    <path d="M143 140v123l-37 37v43l54 54v124M170 819v-100l-54-54v-30l54-54v-65"/>
+    <path d="M181 18v88l-21 21v113l29 29v61l-21 21M217 39v93l-28 28v63l27 27v137l-31 31v52"/>
+    <path d="M208 819v-78l-59-59v-43l80-80v-84l56-56v-98M246 642v-63l28-28v-37"/>
+  </g>
+  <g stroke-width="1.5">
+    <circle cx="83" cy="24" r="3"/><circle cx="97" cy="52" r="3"/>
+    <circle cx="143" cy="136" r="4"/><circle cx="84" cy="654" r="4"/>
+    <circle cx="151" cy="805" r="4"/><circle cx="58" cy="805" r="3"/>
+    <circle cx="170" cy="513" r="3"/><circle cx="160" cy="524" r="3"/>
+    <circle cx="166" cy="353" r="3"/><circle cx="185" cy="474" r="4"/>
+    <circle cx="217" cy="36" r="3"/><circle cx="285" cy="317" r="4"/>
+    <circle cx="246" cy="645" r="3"/><circle cx="274" cy="511" r="3"/>
+  </g>
+  <g fill="#c65337" stroke="none">
+    <circle cx="63" cy="215" r="3.2"/><circle cx="59" cy="346" r="2.5"/>
+    <circle cx="88" cy="556" r="3.2"/><circle cx="43" cy="711" r="2.5"/>
+    <circle cx="189" cy="269" r="3"/><circle cx="229" cy="559" r="3"/>
+  </g>
+</svg>

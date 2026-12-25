@@ -1,5 +1,7 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { Item, Topic } from '../shared/types'
+import Article from './Article'
+import { useReading } from './lib/reading'
 import { Lead } from './components/Lead'
 import { ArrowUpIcon } from './components/Icons'
 import { Masthead } from './components/Masthead'
@@ -14,9 +16,9 @@ const EMPTY: Item[] = []
 const KEEP_IDS = 3000
 
 export default function App() {
-  const { data, offline, refresh } = useFeed()
   const [prefs, updatePrefs] = usePrefs()
-  const now = useTicker()
+  // 只看新期间保留已打开的文章位置，退出该筛选后恢复正常的新增判断。
+  const [retained, setRetained] = useState<ReadonlySet<string>>(() => new Set())
 
   const [topic, setTopic] = useState<Topic | 'all'>('all')
   const [sourceId, setSourceId] = useState<string | null>(null)
@@ -31,6 +33,17 @@ export default function App() {
   const prefsRef = useRef(prefs)
   prefsRef.current = prefs
   const initialised = useRef(false)
+
+  const { articleId, reader, openArticle } = useReading((id) => {
+    if (onlyNew && newIds.has(id)) setRetained(prev => new Set([...prev, id]))
+    markRead(id, true)
+  })
+  const { data, offline, refresh } = useFeed(!!articleId)
+  const now = useTicker(30000, !!articleId)
+
+  useEffect(() => {
+    if (!onlyNew && retained.size) setRetained(new Set())
+  }, [onlyNew, retained])
 
   const state = data?.state ?? null
   const items = state?.items ?? EMPTY
@@ -62,7 +75,7 @@ export default function App() {
   // 按 / 聚焦搜索
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (event.key !== '/' || event.metaKey || event.ctrlKey) return
+      if (history.state?.dailyArticle || event.key !== '/' || event.metaKey || event.ctrlKey) return
       const target = event.target as HTMLElement | null
       if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) return
       event.preventDefault()
@@ -109,7 +122,6 @@ export default function App() {
       isNew: (id) => newIds.has(id),
       isRead: (id) => readSet.has(id),
       isSaved: (id) => savedSet.has(id),
-      onRead: (id) => markRead(id, true),
       onToggleRead: (id) => markRead(id, !readSet.has(id)),
       onToggleSaved: (id) =>
         updatePrefs((prev) => ({
@@ -135,11 +147,11 @@ export default function App() {
   const candidates = useMemo(
     () => items.filter((item) =>
       (!sourceId || item.sourceId === sourceId) &&
-      (!onlyNew || newIds.has(item.id)) &&
+      (!onlyNew || newIds.has(item.id) || retained.has(item.id)) &&
       (!savedOnly || savedSet.has(item.id)) &&
       matchesQuery(item),
     ),
-    [items, sourceId, onlyNew, savedOnly, newIds, savedSet, matchesQuery],
+    [items, sourceId, onlyNew, savedOnly, newIds, retained, savedSet, matchesQuery],
   )
   const filtered = useMemo(
     () => topic === 'all' ? candidates : candidates.filter((item) => item.topic === topic),
@@ -166,8 +178,31 @@ export default function App() {
   const featuredIds = useMemo(() => new Set([lead?.id, ...rest.map((item) => item.id)].filter(Boolean) as string[]), [lead, rest])
   const timelineItems = useMemo(() => (lead ? filtered.filter((item) => !featuredIds.has(item.id)) : filtered), [filtered, lead, featuredIds])
 
+  // 仅主动切换分类时定位，来源变化、列表刷新和详情返回都不触发。
+  const listRef = useRef<HTMLElement>(null)
+  const pendingTopicScroll = useRef(false)
+
+  /** 分类更新后按实际筛选栏高度对齐第一篇文章，兼容移动端换行和空结果。 */
+  useLayoutEffect(() => {
+    if (!pendingTopicScroll.current) return
+    pendingTopicScroll.current = false
+    const bar = listRef.current?.querySelector('.filterbar')
+    const first = listRef.current?.querySelector('.row, .empty')
+    if (!bar || !first) return
+    const top = window.scrollY + first.getBoundingClientRect().top - bar.getBoundingClientRect().height
+    window.scrollTo({ top, behavior: 'instant' })
+  }, [topic])
+
+  /** 切换分类时保留搜索、来源和阅读状态筛选。 */
+  const switchTopic = (next: Topic | 'all') => {
+    if (topic === next) return
+    pendingTopicScroll.current = true
+    setTopic(next)
+  }
+
   const markAllRead = () => {
     updatePrefs((prev) => ({ ...prev, readIds: [...items.map((item) => item.id), ...prev.readIds].slice(0, KEEP_IDS) }))
+    setRetained(new Set())
     setNewIds(new Set())
   }
   const clearFilters = () => {
@@ -186,8 +221,8 @@ export default function App() {
   const exhausted = !!state && !state.refreshing && !items.length
   const booting = !state || state.items.length === 0
 
-  return (
-    <div className="page">
+  const list = (
+    <div className="page" inert={!!articleId} onClick={openArticle}>
       <Masthead
         now={now}
         updatedAt={state?.updatedAt ?? null}
@@ -234,18 +269,15 @@ export default function App() {
               sources={sourcesById}
               now={now}
               isNew={handlers.isNew}
-              onRead={handlers.onRead}
             />
           )}
 
           <div className="layout">
-            <main className="main">
+            <main className="main" ref={listRef}>
               <FilterBar
                 topic={topic}
-                onTopic={setTopic}
+                onTopic={switchTopic}
                 counts={counts}
-                source={sourceId ? (sourcesById.get(sourceId) ?? null) : null}
-                onClearSource={() => setSourceId(null)}
                 onlyNew={onlyNew}
                 onOnlyNew={setOnlyNew}
                 newCount={newInView}
@@ -284,7 +316,7 @@ export default function App() {
       )}
 
       <footer className="foot">
-        <p>资讯来自各来源公开的 RSS / Atom 订阅及新闻页面，点标题在站内阅读，点击文章来源可查看原文，版权归原作者所有。阅读进度、稍后读都只保存在这台设备的浏览器里。</p>
+        <p>资讯来自各来源公开的 RSS / Atom 订阅、热门榜单及新闻页面，点标题在站内阅读，点击文章来源可查看原文，版权归原作者所有。阅读进度、稍后读都只保存在这台设备的浏览器里。</p>
         <p className="foot-sources">
           {(state?.sources ?? []).map((source) => (
             <a key={source.id} href={source.home} target="_blank" rel="noopener noreferrer">
@@ -311,5 +343,16 @@ export default function App() {
         />
       )}
     </div>
+  )
+
+  return (
+    <>
+      {list}
+      {articleId && (
+        <div className="reading-view" ref={reader} tabIndex={-1}>
+          <Article key={articleId} id={articleId} />
+        </div>
+      )}
+    </>
   )
 }

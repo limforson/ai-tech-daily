@@ -1,3 +1,4 @@
+import { isRelevant } from './relevance.js'
 import { ProxyAgent, fetch, type Dispatcher } from 'undici'
 import { XMLParser } from 'fast-xml-parser'
 import type { Item, SourceConfig } from '../shared/types.js'
@@ -260,6 +261,65 @@ function parseHtmlListing(source: SourceConfig, html: string, now: string, previ
   return items
 }
 
+/** 掘金官方分类编号，覆盖 AI 编程、前后端、移动端、人工智能与开发工具。 */
+const technicalCategories = new Set([
+  '7717586684593831946', '6809637769959178254', '6809637767543259144',
+  '6809635626879549454', '7717904997152718898', '6809635626661445640',
+  '6809637773935378440', '6809637771511070734',
+])
+
+/** 解析两个平台的公开热榜。先按榜单顺序去重、限额，再交给时间线统一排序。 */
+function parseRanking(source: SourceConfig, body: string, now: string, previous: Map<string, Item>): Item[] {
+  let payload: Json
+  try {
+    payload = JSON.parse(body)
+  } catch {
+    throw new FetchError('parse', '榜单未返回有效 JSON')
+  }
+  if (!Array.isArray(payload?.data) || (payload.err_no != null && payload.err_no !== 0)) {
+    throw new FetchError('parse', '榜单数据不可用')
+  }
+
+  // 数据结构正常但全被过滤时返回空列表，仅在没有有效榜单记录时回退缓存。
+  let validRanking = false
+  const items = new Map<string, Item>()
+  for (const row of payload.data) {
+    const zhihu = source.type === 'zhihu'
+    const entry = zhihu ? row?.target : row?.content
+    if (typeof entry?.title !== 'string' || !entry.title.trim()) continue
+    let url: string
+    let summary: string
+    if (zhihu) {
+      // 数字型问题编号可能超过 JS 安全整数，优先从网址或卡片标识提取原始数字串。
+      const id = /\/questions?\/(\d+)(?:[/?#]|$)/.exec(entry.url)?.[1] ?? /^Q_(\d+)$/.exec(row.card_id)?.[1]
+      if (entry.type !== 'question' || !id) continue
+      validRanking = true
+      url = 'https://www.zhihu.com/question/' + id
+      summary = [textOf(row.detail_text), toText(textOf(entry.excerpt))].filter(Boolean).join(' · ')
+    } else {
+      if (typeof entry.content_id !== 'string' || !/^\d+$/.test(entry.content_id)) continue
+      if (typeof entry.category_id !== 'string') continue
+      validRanking = true
+      if (!technicalCategories.has(entry.category_id)) continue
+      url = 'https://juejin.cn/post/' + entry.content_id
+      const stats = row.content_counter
+      summary = toText(textOf(entry.brief)) || [
+        Number.isFinite(stats?.view) && stats.view + ' 阅读',
+        Number.isFinite(stats?.like) && stats.like + ' 赞',
+        Number.isFinite(stats?.comment_count) && stats.comment_count + ' 评论',
+      ].filter(Boolean).join(' · ')
+    }
+    if (!isRelevant(source.type, entry.title)) continue
+    const seconds = Number(zhihu ? entry.created : entry.ctime)
+    const date = seconds > 0 && seconds < 1e10 ? parseDate(new Date(seconds * 1000).toISOString()) : null
+    const item = buildItem(source, { title: entry.title, url, date, summary: truncate(summary, 150) }, now, previous)
+    if (item && !items.has(item.id)) items.set(item.id, item)
+    if (items.size >= (source.maxItems ?? 30)) break
+  }
+  if (!validRanking) throw new FetchError('empty', '榜单没有有效记录')
+  return [...items.values()]
+}
+
 /** 抓取并解析一个来源；失败时抛出 FetchError */
 export async function fetchSource(source: SourceConfig, options: FetchOptions): Promise<Item[]> {
   const body = await download(source.url, source.id, options)
@@ -267,8 +327,13 @@ export async function fetchSource(source: SourceConfig, options: FetchOptions): 
   if (source.type === 'rss' && !/<(rss|feed|rdf:RDF)\b/i.test(body)) {
     throw new FetchError('parse', '站点返回的不是订阅源（可能被反爬拦截）')
   }
-  const items = source.type === 'html' ? parseHtmlListing(source, body, now, options.previous) : parseRss(source, body, now, options.previous, options.feeds)
-  if (items.length === 0) throw new FetchError('empty', '没有解析到任何条目')
+  let items: Item[]
+  if (source.type === 'html') items = parseHtmlListing(source, body, now, options.previous)
+  else if (source.type === 'zhihu' || source.type === 'juejin') items = parseRanking(source, body, now, options.previous)
+  else items = parseRss(source, body, now, options.previous, options.feeds)
+  if (!items.length && source.type !== 'zhihu' && source.type !== 'juejin') {
+    throw new FetchError('empty', '没有解析到任何条目')
+  }
   items.sort((a, b) => b.publishedAt.localeCompare(a.publishedAt))
   return items.slice(0, source.maxItems ?? 30)
 }

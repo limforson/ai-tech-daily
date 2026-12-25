@@ -79,6 +79,7 @@ body::before {
   z-index: 100;
 }
 
+body.reading,
 body.sheet-open {
   overflow: hidden;
 }
@@ -662,6 +663,11 @@ button:disabled {
   min-width: 0;
 }
 
+/* 短列表也要有足够空间将首条资讯定位到吸顶栏下方。 */
+.main:has(.result-line) {
+  min-height: 100dvh;
+}
+
 /* 筛选栏 */
 
 .filterbar {
@@ -792,16 +798,11 @@ button:disabled {
   align-self: center;
 }
 
-.day-count {
-  font-family: var(--font-mono);
-  font-size: 11.5px;
-  color: var(--ink-3);
-}
-
 .row {
   position: relative;
   display: grid;
   grid-template-columns: 56px minmax(0, 1fr);
+  column-gap: 12px;
   padding: 15px 0;
   border-bottom: 1px solid var(--rule);
   content-visibility: auto;
@@ -1372,6 +1373,7 @@ button:disabled {
 
   .row {
     grid-template-columns: 40px minmax(0, 1fr);
+    column-gap: 8px;
     padding: 13px 0;
   }
 
@@ -1419,6 +1421,17 @@ button:disabled {
 }
 
 /* 文章阅读页沿用日报纸色与朱砂色，限定正文行宽。 */
+/* 详情单独滚动，底层列表保留筛选、已载入批次和滚动位置。 */
+.reading-view {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--paper);
+  outline: none;
+}
+
 .reader {
   max-width: 768px;
   margin: 0 auto;
@@ -1453,3 +1466,92 @@ button:disabled {
 .reader-body figcaption, .reader [role] { color: var(--ink-2); font: 15px/1.7 var(--font-sans); }
 .reader-body blockquote { border-left: 3px solid var(--accent); margin: 1em 0; padding-left: 1em; }
 .reader-body pre, .reader-body table { display: block; overflow-x: auto; padding: 1em; background: var(--sheet); font-size: 15px; }
+
+/* 两侧走线只占用内容区外的留白。详情页按更窄的阅读栏单独计算。 */
+.page { --edge-width: calc(50vw - 586px); }
+.reader { --edge-width: calc(50vw - 384px); }
+
+@media (min-width: 960px) {
+  :is(.page, .reader)::before,
+  :is(.page, .reader)::after {
+    content: '';
+    position: fixed;
+    top: 4px;
+    bottom: 0;
+    width: clamp(0px, var(--edge-width), 420px);
+    pointer-events: none;
+    background:
+      url('./board-edge.svg') left top / clamp(210px, 24vw, 360px) auto repeat-y,
+      radial-gradient(var(--ink-3) .65px, transparent .95px) 0 0 / 8px 8px;
+    opacity: .2;
+    mask-image: linear-gradient(to right, #000 0%, #000b 46%, transparent 100%);
+  }
+
+  :is(.page, .reader)::before { left: 0; }
+  :is(.page, .reader)::after {
+    right: 0;
+    transform: scaleX(-1);
+    background-position: left -310px, 0 0;
+  }
+
+  /* 阅读详情时只显示详情页自己的背景。 */
+  .page[inert]::before, .page[inert]::after { display: none; }
+}
+
+/* 日期与更新信息按内容占位，走线仅使用中间的弹性列。 */
+@media (min-width: 721px) {
+  .dateline {
+    grid-template-columns: auto minmax(0, 1fr) minmax(0, max-content);
+    column-gap: 12px;
+  }
+  .dateline::before {
+    content: '';
+    grid-area: 1 / 2;
+    align-self: center;
+    height: 62px;
+    color: var(--ink-3);
+    background: currentColor;
+    opacity: .45;
+    mask: url('./traces.svg') center / 100% 100% no-repeat;
+    pointer-events: none;
+  }
+  .dateline-day { grid-area: 1 / 1; }
+  .dateline-status { grid-area: 1 / 3; }
+}
+
+.lead-main {
+  display: flex;
+  flex-direction: column;
+}
+
+.lead-circuit {
+  position: relative;
+  flex: 1 0 0;
+  min-height: 0;
+  color: color-mix(in srgb, var(--ink-2) 62%, var(--paper));
+  pointer-events: none;
+  mask-image: linear-gradient(to right, transparent, black 13%, black 87%, transparent);
+}
+
+.lead-circuit svg {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 100%;
+  height: 92%;
+  max-height: 245px;
+}
+
+.board-signal {
+  color: var(--accent);
+  opacity: .78;
+}
+
+/* 单栏时头条没有可借用的空白，改为紧凑横版。 */
+@media (max-width: 1080px) {
+  .lead-circuit {
+    flex: none;
+    height: clamp(86px, 28vw, 144px);
+    margin-top: 12px;
+  }
+}

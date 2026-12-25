@@ -1,3 +1,4 @@
+import { isRelevant } from './relevance.js'
 import { Articles } from './articles.js'
 import fs from 'node:fs'
 import path from 'node:path'
@@ -52,9 +53,13 @@ export class Store {
       if (file.version !== 1 || !file.entries) return
       for (const source of this.sources) {
         const entry = file.entries[source.id]
-        if (entry?.items?.length) this.entries.set(source.id, { ...EMPTY_ENTRY, ...entry, items: entry.items })
+        if (!entry?.items?.length) continue
+        // 防止升级后网络异常时重新展示旧榜单中不符合条件的内容。
+        const items = entry.items.filter(item => isRelevant(source.type, item.title))
+        if (items.length !== entry.items.length) this.updatedAt = new Date().toISOString()
+        this.entries.set(source.id, { ...EMPTY_ENTRY, ...entry, items })
       }
-      this.updatedAt = file.updatedAt ?? null
+      this.updatedAt ??= file.updatedAt ?? null
     } catch {
       // 没有缓存或缓存损坏都按首次启动处理
     }

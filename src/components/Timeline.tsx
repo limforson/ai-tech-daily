@@ -2,14 +2,13 @@ import { articleLink } from '../lib/site'
 import { useEffect, useRef, useState } from 'react'
 import type { Item, SourceInfo, Topic } from '../../shared/types'
 import { TOPIC_LABELS, TOPIC_ORDER } from '../lib/types'
-import { dayLabel, fmtClock, relative, weekday } from '../lib/time'
-import { ArrowRightIcon, CheckIcon, CloseIcon, StarIcon } from './Icons'
+import { dayKey, dayLabel, fmtClock, relative, weekday } from '../lib/time'
+import { ArrowRightIcon, CheckIcon, StarIcon } from './Icons'
 
 export interface RowHandlers {
   isNew: (id: string) => boolean
   isRead: (id: string) => boolean
   isSaved: (id: string) => boolean
-  onRead: (id: string) => void
   onToggleRead: (id: string) => void
   onToggleSaved: (id: string) => void
   onPickSource: (id: string) => void
@@ -21,15 +20,17 @@ interface TimelineProps extends RowHandlers {
   now: Date
 }
 
+/** 按本地年月日合并可见文章，同一天只生成一个稳定的分组标识。 */
 function groupByDay(items: Item[], now: Date) {
-  const groups: { label: string; month: number; day: number; weekday: string; items: Item[] }[] = []
+  const groups = new Map<string, { key: string; label: string; month: number; day: number; weekday: string; items: Item[] }>()
   for (const item of items) {
     const date = new Date(item.publishedAt)
-    const last = groups[groups.length - 1]
-    if (last && last.day === date.getDate() && last.month === date.getMonth()) last.items.push(item)
-    else groups.push({ label: dayLabel(date, now), month: date.getMonth() + 1, day: date.getDate(), weekday: weekday(date), items: [item] })
+    const key = dayKey(date)
+    const group = groups.get(key)
+    if (group) group.items.push(item)
+    else groups.set(key, { key, label: dayLabel(date, now), month: date.getMonth() + 1, day: date.getDate(), weekday: weekday(date), items: [item] })
   }
-  return groups
+  return Array.from(groups.values())
 }
 
 export function Timeline({ items, sources, now, ...handlers }: TimelineProps) {
@@ -46,32 +47,26 @@ export function Timeline({ items, sources, now, ...handlers }: TimelineProps) {
     return () => observer.disconnect()
   }, [limit, items.length])
 
-  const groups = groupByDay(items, now)
-  let shown = 0
+  // 先截取当前批次，再按天分组，避免同一天的文章越过加载上限。
+  const groups = groupByDay(items.slice(0, limit), now)
 
   return (
     <div className="timeline">
-      {groups.map((group) => {
-        const visible = group.items.filter(() => shown < limit).length
-        shown += visible
-        if (visible === 0) return null
-        return (
-          <section key={`${group.month}-${group.day}`} className="day-group">
-            <h2 className="day-head">
-              <span className="day-name">{group.label}</span>
-              <span className="day-date">
-                {group.month} 月 {group.day} 日 · {group.weekday}
-              </span>
-              <span className="day-rule" />
-              <span className="day-count">{group.items.length} 条</span>
-            </h2>
-            {group.items.slice(0, visible).map((item) => (
-              <ItemRow key={item.id} item={item} source={sources.get(item.sourceId)} now={now} {...handlers} />
-            ))}
-          </section>
-        )
-      })}
-      {shown < items.length && (
+      {groups.map((group) => (
+        <section key={group.key} className="day-group">
+          <h2 className="day-head">
+            <span className="day-name">{group.label}</span>
+            <span className="day-date">
+              {group.month} 月 {group.day} 日 · {group.weekday}
+            </span>
+            <span className="day-rule" />
+          </h2>
+          {group.items.map((item) => (
+            <ItemRow key={item.id} item={item} source={sources.get(item.sourceId)} now={now} {...handlers} />
+          ))}
+        </section>
+      ))}
+      {limit < items.length && (
         <div ref={sentinel} className="load-more">
           正在载入更多…
         </div>
@@ -86,7 +81,7 @@ interface ItemRowProps extends RowHandlers {
   now: Date
 }
 
-function ItemRow({ item, source, now, isNew, isRead, isSaved, onRead, onToggleRead, onToggleSaved, onPickSource }: ItemRowProps) {
+function ItemRow({ item, source, now, isNew, isRead, isSaved, onToggleRead, onToggleSaved, onPickSource }: ItemRowProps) {
   const fresh = isNew(item.id)
   const read = isRead(item.id)
   const saved = isSaved(item.id)
@@ -112,7 +107,7 @@ function ItemRow({ item, source, now, isNew, isRead, isSaved, onRead, onToggleRe
           )}
         </p>
         <h3 className="row-title">
-          <a href={articleLink(item.id)} onClick={() => onRead(item.id)}>
+          <a href={articleLink(item.id)} data-article={item.id}>
             {item.title}
           </a>
           <ArrowRightIcon size={15} className="row-arrow" />
@@ -147,8 +142,6 @@ interface FilterBarProps {
   topic: Topic | 'all'
   onTopic: (topic: Topic | 'all') => void
   counts: Record<string, number>
-  source: SourceInfo | null
-  onClearSource: () => void
   onlyNew: boolean
   onOnlyNew: (value: boolean) => void
   newCount: number
@@ -175,12 +168,6 @@ export function FilterBar(props: FilterBarProps) {
         ))}
       </div>
       <div className="filter-tools">
-        {props.source && (
-          <button className="chip on" onClick={props.onClearSource} title="取消来源筛选">
-            {props.source.name}
-            <CloseIcon size={13} />
-          </button>
-        )}
         <button className={`chip${props.onlyNew ? ' on' : ''}`} aria-pressed={props.onlyNew} onClick={() => props.onOnlyNew(!props.onlyNew)} disabled={props.newCount === 0 && !props.onlyNew}>
           只看新
           <b>{props.newCount}</b>

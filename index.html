@@ -8,14 +8,8 @@
     <meta name="description" content="每天打开就能看到 AI 与科技领域的最新资讯：Hacker News、36氪、IT之家、量子位、The Verge、TechCrunch、OpenAI、Anthropic、Google DeepMind 等。" />
     <title>AI 科技日报</title>
     <script>
-      // 先于渲染设定主题，避免闪烁
-      ;(function () {
-        try {
-          var t = localStorage.getItem('aitd:theme')
-          if (t !== 'dark' && t !== 'light') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
-          document.documentElement.dataset.theme = t
-        } catch (e) {}
-      })()
+      // 数据库加载期间跟随系统主题，挂载前再应用个人设置。
+      document.documentElement.dataset.theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
     </script>
     <script>
       window.__BOOT__ = null

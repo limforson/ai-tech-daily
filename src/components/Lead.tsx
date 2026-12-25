@@ -1,3 +1,4 @@
+import { Circuit } from './Circuit'
 import { articleLink } from '../lib/site'
 import type { Item, SourceInfo } from '../../shared/types'
 import { TOPIC_LABELS } from '../lib/types'
@@ -9,14 +10,13 @@ interface LeadProps {
   sources: Map<string, SourceInfo>
   now: Date
   isNew: (id: string) => boolean
-  onRead: (id: string) => void
 }
 
 function sourceOf(item: Item, sources: Map<string, SourceInfo>) {
   return sources.get(item.sourceId)
 }
 
-export function Lead({ lead, rest, sources, now, isNew, onRead }: LeadProps) {
+export function Lead({ lead, rest, sources, now, isNew }: LeadProps) {
   const leadSource = sourceOf(lead, sources)
   return (
     <section className="lead" aria-label="今日头条与要闻">
@@ -33,12 +33,13 @@ export function Lead({ lead, rest, sources, now, isNew, onRead }: LeadProps) {
           {leadSource?.state === 'stale' && <span className="tag tag-warn">缓存</span>}
         </p>
         <h2 className="lead-title">
-          <a href={articleLink(lead.id)} onClick={() => onRead(lead.id)}>
+          <a href={articleLink(lead.id)} data-article={lead.id}>
             {lead.title}
           </a>
           {isNew(lead.id) && <span className="seal seal-new">新</span>}
         </h2>
         {lead.summary && <p className="lead-summary">{lead.summary}</p>}
+        <Circuit />
       </article>
 
       <aside className="lead-side">
@@ -50,7 +51,7 @@ export function Lead({ lead, rest, sources, now, isNew, onRead }: LeadProps) {
               <li key={item.id}>
                 <span className="lead-index">{String(index + 1).padStart(2, '0')}</span>
                 <div className="lead-item">
-                  <a href={articleLink(item.id)} onClick={() => onRead(item.id)}>
+                  <a href={articleLink(item.id)} data-article={item.id}>
                     {item.title}
                     {isNew(item.id) && <span className="seal seal-new">新</span>}
                   </a>

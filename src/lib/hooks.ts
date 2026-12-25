@@ -8,7 +8,10 @@ declare global {
 }
 
 /** 轮询服务端：内容有变化才下发；抓取进行中时缩短间隔 */
-export function useFeed() {
+export function useFeed(paused = false) {
+  // 阅读时暂停刷新并忽略在途响应，防止返回时列表被重新排序。
+  const pausedRef = useRef(paused)
+  pausedRef.current = paused
   const [data, setData] = useState<Boot | null>(() => window.__BOOT__)
   const [offline, setOffline] = useState(false)
   const dataRef = useRef(data)
@@ -18,6 +21,7 @@ export function useFeed() {
   const busy = useRef(false)
 
   const poll = useCallback(async (): Promise<number> => {
+    if (pausedRef.current) return 5000
     if (busy.current) return 2500
     busy.current = true
     try {
@@ -26,6 +30,7 @@ export function useFeed() {
       const res = await fetch(pages ? import.meta.env.BASE_URL + 'state.json' : `/api/state?etag=${encodeURIComponent(etag)}`, { cache: 'no-store' })
       if (!res.ok) throw new Error(String(res.status))
       const json = (await res.json()) as PollResponse
+      if (pausedRef.current) return 5000
       setOffline(false)
       if (json.changed && (!pages || json.state.updatedAt !== etag)) setData({ state: json.state, serverTime: json.serverTime })
       const current = json.changed ? json.state : dataRef.current?.state
@@ -85,11 +90,12 @@ export function useFeed() {
 }
 
 /** 让相对时间保持新鲜 */
-export function useTicker(intervalMs = 30000): Date {
+export function useTicker(intervalMs = 30000, paused = false): Date {
   const [now, setNow] = useState(() => new Date())
   useEffect(() => {
+    if (paused) return
     const id = setInterval(() => setNow(new Date()), intervalMs)
     return () => clearInterval(id)
-  }, [intervalMs])
+  }, [intervalMs, paused])
   return now
 }
