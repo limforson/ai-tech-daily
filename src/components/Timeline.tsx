@@ -1,3 +1,4 @@
+import { articleLink } from '../lib/site'
 import { useEffect, useRef, useState } from 'react'
 import type { Item, SourceInfo, Topic } from '../../shared/types'
 import { TOPIC_LABELS, TOPIC_ORDER } from '../lib/types'
@@ -111,7 +112,7 @@ function ItemRow({ item, source, now, isNew, isRead, isSaved, onRead, onToggleRe
           )}
         </p>
         <h3 className="row-title">
-          <a href={item.url} target="_blank" rel="noopener noreferrer" onClick={() => onRead(item.id)}>
+          <a href={articleLink(item.id)} target="_blank" rel="noopener noreferrer" onClick={() => onRead(item.id)}>
             {item.title}
           </a>
           <ArrowRightIcon size={15} className="row-arrow" />

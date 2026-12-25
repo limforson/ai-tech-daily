@@ -1,10 +1,14 @@
+import Article from './Article'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import App from './App'
 import './styles.css'
 
+// 详情页直接读取单篇正文，避免挂载首页的定时刷新。
+const articleId = (import.meta.env.MODE === 'pages' || location.pathname === '/article') ? new URLSearchParams(location.search).get('id') : null
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <App />
+    {articleId ? <Article id={articleId} /> : <App />}
   </StrictMode>,
 )

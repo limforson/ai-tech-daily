@@ -6,7 +6,7 @@ import express from 'express'
 import { loadSettings, loadSources } from './config.js'
 import { Store } from './store.js'
 
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..')
 const settings = loadSettings(root)
 const sources = loadSources(settings)
 const store = new Store(settings, sources)
@@ -17,6 +17,16 @@ else console.log('[server] 未配置代理（PROXY_URL），全部直连')
 const app = express()
 app.disable('x-powered-by')
 app.use(compression())
+
+// 只允许查询当前列表中的文章，客户端无法指定任意抓取地址。
+app.get('/api/article', (req, res) => {
+  res.setHeader('Cache-Control', 'no-store')
+  const item = store.getState().items.find(entry => entry.id === req.query.id)
+  if (!item) return res.status(404).json({ error: '文章已不在当前列表中' })
+  const html = store.articles.open(item)
+  const source = sources.find(entry => entry.id === item.sourceId)?.name
+  return res.status(html === undefined ? 202 : 200).json({ item, source, html })
+})
 
 app.get('/api/state', (req, res) => {
   const state = store.getState()
@@ -56,9 +66,14 @@ app.get('*', (_req, res) => {
     res.status(503).type('text/plain').send('还没有构建前端：请先执行 npm run build')
     return
   }
+  // 详情页只请求当前文章，无需内联整份资讯列表。
+  if (_req.path === '/article') {
+    res.setHeader('Cache-Control', 'no-store')
+    return res.type('html').send(html)
+  }
   const boot = JSON.stringify({ state: store.getState(), serverTime: new Date().toISOString() }).replace(/</g, '\\u003c')
   res.setHeader('Cache-Control', 'no-store')
-  res.type('html').send(html.replace('<!--BOOT-->', `window.__BOOT__=${boot};`))
+  res.type('html').send(html.replace('<!--BOOT-->', () => `window.__BOOT__=${boot};`))
 })
 
 const server = app.listen(settings.port, () => {

@@ -1,3 +1,4 @@
+import { articleLink } from '../lib/site'
 import type { FeedState, Item, SourceInfo } from '../../shared/types'
 import { relative } from '../lib/time'
 import { CloseIcon } from './Icons'
@@ -55,7 +56,7 @@ export function SavedList({ saved, sourcesById, onUnsave }: Pick<RailProps, 'sav
     <ul className="saved-list">
       {saved.map((item) => (
         <li key={item.id} className="saved-item">
-          <a href={item.url} target="_blank" rel="noopener noreferrer">
+          <a href={articleLink(item.id)} target="_blank" rel="noopener noreferrer">
             {item.title}
           </a>
           <span className="saved-meta">
@@ -88,7 +89,7 @@ export function Rail(props: RailProps) {
         </h2>
         <SourceList sources={sources} activeSource={props.activeSource} onPickSource={props.onPickSource} />
         <p className="rail-foot">
-          每 {refreshMinutes} 分钟自动抓取
+          {import.meta.env.MODE === 'pages' ? '随代码发布更新' : `每 ${refreshMinutes} 分钟自动抓取`}
           {refreshing ? '，正在抓取…' : ''}
         </p>
       </section>

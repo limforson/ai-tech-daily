@@ -13,6 +13,8 @@ export class FetchError extends Error {
 }
 
 export interface FetchOptions {
+  /** 独立保存订阅正文，避免随首页接口下发。 */
+  feeds: Map<string, string>
   timeoutMs: number
   proxyUrl: string
   /** 上一次抓到的条目，用于给没有日期的条目沿用旧时间 */
@@ -83,7 +85,7 @@ async function download(url: string, sourceId: string, options: FetchOptions): P
     } catch (err) {
       const kind = err instanceof FetchError ? err.kind : 'network'
       const status = err instanceof FetchError ? err.message : ''
-      const retryable = kind === 'network' || /^(403|429|5\d\d)$/.test(status)
+      const retryable = kind === 'network' || /^HTTP (403|429|5\d\d)$/.test(status)
       if (tryProxyFirst || !options.proxyUrl || !retryable) throw err
       const body = await attempt(true)
       preferProxy.add(sourceId)
@@ -160,7 +162,7 @@ function buildItem(source: SourceConfig, raw: { title: string; url: string; date
   }
 }
 
-function parseRss(source: SourceConfig, xml: string, now: string, previous: Map<string, Item>): Item[] {
+function parseRss(source: SourceConfig, xml: string, now: string, previous: Map<string, Item>, feeds: Map<string, string>): Item[] {
   let doc: Json
   try {
     doc = xmlParser.parse(sanitizeXml(xml)) as Json
@@ -169,18 +171,19 @@ function parseRss(source: SourceConfig, xml: string, now: string, previous: Map<
   }
   const root = (doc.rss ?? doc.feed ?? doc['rdf:RDF'] ?? doc) as Json
   const channel = (root.channel ?? root) as Json
-  const entries = [...((channel.item as Json[] | undefined) ?? []), ...((root.entry as Json[] | undefined) ?? [])]
+  const entries = [...(((channel.item ?? root.item) as Json[] | undefined) ?? []), ...((root.entry as Json[] | undefined) ?? [])]
 
   const items: Item[] = []
   for (const entry of entries) {
     const links = Array.isArray(entry.link) ? (entry.link as Json[]) : entry.link ? [entry.link as Json] : null
-    const linkRaw = links ? '' : textOf(entry.link).trim()
+    // RSS 使用文本链接，Atom 使用属性。混合订阅优先采用原文链接，再回退到网址形式的标识。
+    const linkRaw = links?.map((link) => textOf(link).trim()).find((url) => /^https?:\/\//i.test(url))
     const atomLink =
       links
         ?.map((link) => ({ href: textOf(link?.['@href']), rel: textOf(link?.['@rel']) }))
         .find((link) => link.href && (link.rel === 'alternate' || !link.rel))?.href ?? ''
     const guid = textOf(entry.id ?? entry.guid).trim()
-    const url = atomLink || (/^https?:\/\//i.test(linkRaw) ? linkRaw : '') || (/^https?:\/\//i.test(guid) ? guid : '')
+    const url = atomLink || linkRaw || (/^https?:\/\//i.test(guid) ? guid : '')
     if (!url) continue
     const date = parseDate(textOf(entry.pubDate ?? entry.published ?? entry.updated ?? entry['dc:date']))
     let summary = source.hackerNews ? '' : pickSummary(entry as Json, source)
@@ -191,7 +194,16 @@ function parseRss(source: SourceConfig, xml: string, now: string, previous: Map<
       if (points) summary = `Hacker News 热度 ${points} 分${comments ? ` · ${comments} 条评论` : ''}`
     }
     const item = buildItem(source, { title: textOf(entry.title), url, date, summary }, now, previous)
-    if (item) items.push(item)
+    if (item) {
+      items.push(item)
+      // 部分来源把整篇图文放在描述中。只采纳长篇多段正文及已知的快讯格式。
+      const description = textOf(entry.description)
+      const complete = (description.match(/<p\b/gi)?.length ?? 0) >= 3 && toText(description).length >= 500
+      const flash = source.id === '36kr' && item.url.includes('/newsflashes/')
+      const full = textOf(entry['content:encoded']) || textOf(entry.content) || (complete || flash ? description : '')
+      if (full && full.length <= 1000000) feeds.set(item.id, full)
+      else feeds.delete(item.id)
+    }
   }
   return items
 }
@@ -252,7 +264,10 @@ function parseHtmlListing(source: SourceConfig, html: string, now: string, previ
 export async function fetchSource(source: SourceConfig, options: FetchOptions): Promise<Item[]> {
   const body = await download(source.url, source.id, options)
   const now = new Date().toISOString()
-  const items = source.type === 'html' ? parseHtmlListing(source, body, now, options.previous) : parseRss(source, body, now, options.previous)
+  if (source.type === 'rss' && !/<(rss|feed|rdf:RDF)\b/i.test(body)) {
+    throw new FetchError('parse', '站点返回的不是订阅源（可能被反爬拦截）')
+  }
+  const items = source.type === 'html' ? parseHtmlListing(source, body, now, options.previous) : parseRss(source, body, now, options.previous, options.feeds)
   if (items.length === 0) throw new FetchError('empty', '没有解析到任何条目')
   items.sort((a, b) => b.publishedAt.localeCompare(a.publishedAt))
   return items.slice(0, source.maxItems ?? 30)

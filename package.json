@@ -5,27 +5,35 @@
   "type": "module",
   "description": "AI 与科技领域每日资讯：服务端聚合公开 RSS/Atom 源，本地缓存，报纸式阅读界面",
   "engines": {
-    "node": ">=20.19"
+    "node": ">=22.19.0"
   },
   "scripts": {
+    "build:pages": "vite build --mode pages --base /ai-tech-daily/ && tsc -p tsconfig.server.json && node scripts/pages.mjs",
     "dev": "node scripts/dev.mjs",
     "build": "vite build && tsc -p tsconfig.server.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "start": "npm run build && node dist-server/index.js",
-    "serve": "node dist-server/index.js"
+    "start": "npm run build && node dist-server/server/index.js",
+    "serve": "node dist-server/server/index.js"
   },
   "dependencies": {
+    "@mozilla/readability": "^0.6.0",
     "compression": "^1.8.2",
     "express": "^4.22.3",
     "fast-xml-parser": "^5.12.1",
+    "ipaddr.js": "^2.5.0",
+    "jsdom": "^26.1.0",
+    "robots-parser": "^3.1.2",
+    "sanitize-html": "^2.19.0",
     "undici": "^8.14.1"
   },
   "devDependencies": {
     "@types/compression": "^1.8.1",
     "@types/express": "^5.0.6",
+    "@types/jsdom": "^21.1.7",
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
+    "@types/sanitize-html": "^2.16.2",
     "@vitejs/plugin-react": "^6.4.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

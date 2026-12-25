@@ -28,7 +28,7 @@ export function Masthead(props: MastheadProps) {
   return (
     <header className="masthead">
       <div className="topbar">
-        <a className="brand" href="/" aria-label="AI 科技日报">
+        <a className="brand" href={import.meta.env.BASE_URL} aria-label="AI 科技日报">
           <span className="seal seal-brand">智</span>
           <span className="brand-name">AI 科技日报</span>
           <span className="brand-sub">AI &amp; Tech Daily</span>

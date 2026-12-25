@@ -1,3 +1,4 @@
+import { Articles } from './articles.js'
 import fs from 'node:fs'
 import path from 'node:path'
 import type { FeedState, Item, SourceConfig, SourceInfo, SourceState } from '../shared/types.js'
@@ -23,6 +24,8 @@ const EMPTY_ENTRY: Entry = { items: [], lastAttemptAt: null, lastSuccessAt: null
 
 /** 负责抓取调度、磁盘缓存和对外状态 */
 export class Store {
+  /** 与当前资讯列表对应的正文队列。 */
+  readonly articles: Articles
   private readonly settings: Settings
   private readonly sources: SourceConfig[]
   private entries = new Map<string, Entry>()
@@ -35,6 +38,7 @@ export class Store {
   constructor(settings: Settings, sources: SourceConfig[]) {
     this.settings = settings
     this.sources = sources
+    this.articles = new Articles(settings.dataDir)
     this.load()
   }
 
@@ -127,8 +131,8 @@ export class Store {
     this.persist()
   }
 
-  /** 刷新所有来源；force=false 时只抓取超过刷新间隔的来源 */
-  async refreshAll(force: boolean): Promise<void> {
+  /** 刷新所有来源；force=false 时只抓取超过刷新间隔的来源；静态构建传入第二个参数 false 自行导出正文 */
+  async refreshAll(force: boolean, scheduleArticles = true): Promise<void> {
     if (this.loopRunning) return
     this.loopRunning = true
     try {
@@ -148,6 +152,7 @@ export class Store {
       await Promise.all(Array.from({ length: Math.min(CONCURRENCY, queue.length) }, worker))
     } finally {
       this.loopRunning = false
+      if (scheduleArticles) this.articles.schedule(this.getState().items)
     }
   }
 
@@ -161,6 +166,7 @@ export class Store {
         timeoutMs: this.settings.timeoutMs,
         proxyUrl: this.settings.proxyUrl,
         previous,
+        feeds: this.articles.feeds,
       })
       this.entries.set(source.id, {
         items,

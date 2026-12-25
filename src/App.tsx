@@ -14,7 +14,7 @@ const EMPTY: Item[] = []
 const KEEP_IDS = 3000
 
 export default function App() {
-  const { data, offline, refresh, sync } = useFeed()
+  const { data, offline, refresh } = useFeed()
   const [prefs, updatePrefs] = usePrefs()
   const now = useTicker()
 
@@ -115,7 +115,7 @@ export default function App() {
     [newIds, readSet, savedSet, markRead, updatePrefs, pickSource],
   )
 
-  const terms = query.toLowerCase().split(/\s+/).filter(Boolean)
+  const terms = useMemo(() => query.toLowerCase().split(/\s+/).filter(Boolean), [query])
   const matchesQuery = useCallback(
     (item: Item) => {
       if (terms.length === 0) return true
@@ -125,28 +125,29 @@ export default function App() {
     [terms, sourcesById],
   )
 
+  // 分类计数与列表共用搜索、来源、新增和稍后读条件，切换分类时保留其余条件。
+  const candidates = useMemo(
+    () => items.filter((item) =>
+      (!sourceId || item.sourceId === sourceId) &&
+      (!onlyNew || newIds.has(item.id)) &&
+      (!savedOnly || savedSet.has(item.id)) &&
+      matchesQuery(item),
+    ),
+    [items, sourceId, onlyNew, savedOnly, newIds, savedSet, matchesQuery],
+  )
   const filtered = useMemo(
-    () =>
-      items.filter(
-        (item) =>
-          (topic === 'all' || item.topic === topic) &&
-          (!sourceId || item.sourceId === sourceId) &&
-          (!onlyNew || newIds.has(item.id)) &&
-          (!savedOnly || savedSet.has(item.id)) &&
-          matchesQuery(item),
-      ),
-    [items, topic, sourceId, onlyNew, savedOnly, newIds, savedSet, matchesQuery],
+    () => topic === 'all' ? candidates : candidates.filter((item) => item.topic === topic),
+    [candidates, topic],
   )
 
   const counts = useMemo(() => {
     const result: Record<string, number> = { all: 0 }
-    for (const item of items) {
-      if ((sourceId && item.sourceId !== sourceId) || !matchesQuery(item)) continue
+    for (const item of candidates) {
       result.all++
       result[item.topic] = (result[item.topic] ?? 0) + 1
     }
     return result
-  }, [items, sourceId, matchesQuery])
+  }, [candidates])
 
   const filtersActive = topic !== 'all' || !!sourceId || terms.length > 0 || onlyNew || savedOnly
   const newInView = filtersActive ? filtered.filter((item) => newIds.has(item.id)).length : newIds.size
@@ -170,15 +171,13 @@ export default function App() {
     setOnlyNew(false)
     setSavedOnly(false)
   }
-  const doRefresh = async () => {
-    await refresh()
-    setTimeout(() => void sync(), 400)
-  }
   const backToTop = () => {
     setPendingNew(0)
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
+  // 服务端完成抓取后仍为空时，提供明确的失败提示和重试入口。
+  const exhausted = !!state && !state.refreshing && !items.length
   const booting = !state || state.items.length === 0
 
   return (
@@ -195,16 +194,19 @@ export default function App() {
         sources={state?.sources ?? []}
         query={query}
         onQuery={setQuery}
-        onRefresh={() => void doRefresh()}
+        onRefresh={() => void refresh()}
         theme={prefs.theme}
         onToggleTheme={() => updatePrefs((prev) => ({ ...prev, theme: prev.theme === 'dark' ? 'light' : 'dark' }))}
         onOpenPanel={setSheet}
       />
 
       {booting ? (
-        <section className="boot">
-          <h2 className="boot-title">{state ? '正在排版今天的资讯…' : '正在连接服务器…'}</h2>
-          <p className="boot-note">第一次打开需要从各个来源抓取内容，通常十几秒内完成；之后会缓存在本地。</p>
+        <section className="boot" aria-live="polite">
+          <h2 className="boot-title">{offline ? '暂时无法连接服务器' : exhausted ? '暂时没有可用资讯' : state ? '正在排版今天的资讯…' : '正在连接服务器…'}</h2>
+          <p className="boot-note">
+            {offline ? '请检查网络和服务状态，页面会自动重连。' : exhausted ? '请检查下方来源状态或稍后重试。' : '正在从各个来源抓取内容，已有资讯会陆续显示。'}
+            {(offline || exhausted) && <button className="link-btn" onClick={() => void refresh()}>立即重试</button>}
+          </p>
           {state && state.sources.length > 0 && (
             <ul className="boot-sources">
               {state.sources.map((source) => (
@@ -250,7 +252,7 @@ export default function App() {
                 query={query}
                 onClearFilters={clearFilters}
               />
-              {timelineItems.length === 0 ? (
+              {timelineItems.length === 0 ? lead ? null : (
                 <p className="empty">
                   {savedOnly ? '这个列表还是空的。' : '没有符合条件的资讯。'}
                   <button className="link-btn" onClick={clearFilters}>
@@ -276,7 +278,7 @@ export default function App() {
       )}
 
       <footer className="foot">
-        <p>资讯来自各来源公开的 RSS / Atom 订阅，点标题会打开原文，版权归原作者所有。阅读进度、稍后读都只保存在这台设备的浏览器里。</p>
+        <p>资讯来自各来源公开的 RSS / Atom 订阅及新闻页面，点标题在站内阅读，点击文章来源可查看原文，版权归原作者所有。阅读进度、稍后读都只保存在这台设备的浏览器里。</p>
         <p className="foot-sources">
           {(state?.sources ?? []).map((source) => (
             <a key={source.id} href={source.home} target="_blank" rel="noopener noreferrer">

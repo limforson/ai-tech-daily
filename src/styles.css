@@ -755,6 +755,7 @@ button:disabled {
   text-align: center;
 }
 
+.boot-note .link-btn,
 .empty .link-btn {
   display: block;
   margin: 10px auto 0;
@@ -1322,6 +1323,11 @@ button:disabled {
     padding-bottom: 10px;
   }
 
+  /* 窄屏让按钮跟随报头换行，搜索框独占末行。 */
+  .topbar-actions {
+    display: contents;
+  }
+
   .search {
     order: 3;
     width: 100%;
@@ -1411,3 +1417,39 @@ button:disabled {
     scroll-behavior: auto;
   }
 }
+
+/* 文章阅读页沿用日报纸色与朱砂色，限定正文行宽。 */
+.reader {
+  max-width: 768px;
+  margin: 0 auto;
+  padding: 32px 22px 12vh;
+  overflow-wrap: anywhere;
+}
+.reader-home {
+  display: block;
+  padding-bottom: 16px;
+  border-bottom: 2px solid var(--ink);
+  font: 700 18px var(--font-serif);
+}
+.reader h1 {
+  margin: 1em 0 .45em;
+  font: 700 clamp(27px, 4vw, 42px)/1.32 var(--font-serif);
+}
+.reader-source {
+  color: var(--ink-2);
+  margin-bottom: 32px;
+  font-size: 15px;
+}
+.reader-source a, .reader-home:hover {
+  color: var(--accent-ink);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.reader-body, .reader-summary { font: 18px/1.9 var(--font-serif); }
+.reader-body p { margin: 1.1em 0; }
+.reader-body :is(h2,h3,h4) { margin: 1.5em 0 .5em; line-height: 1.4; }
+.reader-body img { display: block; max-width: 100%; height: auto; margin: 1.4em auto; }
+.reader-body figure { margin: 1.5em 0; }
+.reader-body figcaption, .reader [role] { color: var(--ink-2); font: 15px/1.7 var(--font-sans); }
+.reader-body blockquote { border-left: 3px solid var(--accent); margin: 1em 0; padding-left: 1em; }
+.reader-body pre, .reader-body table { display: block; overflow-x: auto; padding: 1em; background: var(--sheet); font-size: 15px; }

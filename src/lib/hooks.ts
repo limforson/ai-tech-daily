@@ -13,6 +13,8 @@ export function useFeed() {
   const [offline, setOffline] = useState(false)
   const dataRef = useRef(data)
   dataRef.current = data
+  // 手动刷新后重新安排轮询，避免沿用空闲时的 30 秒等待。
+  const [revision, setRevision] = useState(0)
   const busy = useRef(false)
 
   const poll = useCallback(async (): Promise<number> => {
@@ -20,13 +22,14 @@ export function useFeed() {
     busy.current = true
     try {
       const etag = dataRef.current?.state.updatedAt ?? ''
-      const res = await fetch(`/api/state?etag=${encodeURIComponent(etag)}`, { cache: 'no-store' })
+      const pages = import.meta.env.MODE === 'pages'
+      const res = await fetch(pages ? import.meta.env.BASE_URL + 'state.json' : `/api/state?etag=${encodeURIComponent(etag)}`, { cache: 'no-store' })
       if (!res.ok) throw new Error(String(res.status))
       const json = (await res.json()) as PollResponse
       setOffline(false)
-      if (json.changed) setData({ state: json.state, serverTime: json.serverTime })
+      if (json.changed && (!pages || json.state.updatedAt !== etag)) setData({ state: json.state, serverTime: json.serverTime })
       const current = json.changed ? json.state : dataRef.current?.state
-      return current && (current.items.length === 0 || current.refreshing) ? 2500 : 30000
+      return (json.changed ? current?.refreshing : json.refreshing) ? 2500 : 30000
     } catch {
       setOffline(true)
       return 10000
@@ -39,10 +42,11 @@ export function useFeed() {
     let timer: ReturnType<typeof setTimeout> | undefined
     let alive = true
     const tick = async () => {
+      timer = undefined
       if (!alive) return
       if (document.visibilityState === 'visible') {
         const next = await poll()
-        if (alive) timer = setTimeout(tick, next)
+        if (alive && (import.meta.env.MODE !== 'pages' || next !== 30000)) timer = setTimeout(tick, next)
       } else {
         timer = setTimeout(tick, 5000)
       }
@@ -61,20 +65,23 @@ export function useFeed() {
       if (timer) clearTimeout(timer)
       document.removeEventListener('visibilitychange', onVisible)
     }
-  }, [poll])
+  }, [poll, revision])
 
   const refresh = useCallback(async () => {
     try {
-      await fetch('/api/refresh', { method: 'POST' })
+      if (import.meta.env.MODE === 'pages') {
+        setRevision((value) => value + 1)
+        return
+      }
+      const response = await fetch('/api/refresh', { method: 'POST' })
+      if (!response.ok) throw new Error(String(response.status))
+      setRevision((value) => value + 1)
     } catch {
       setOffline(true)
     }
   }, [])
 
-  /** 等待下一次轮询结果 */
-  const sync = useCallback(() => poll(), [poll])
-
-  return { data, offline, refresh, sync }
+  return { data, offline, refresh }
 }
 
 /** 让相对时间保持新鲜 */
