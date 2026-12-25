@@ -112,7 +112,7 @@ function ItemRow({ item, source, now, isNew, isRead, isSaved, onRead, onToggleRe
           )}
         </p>
         <h3 className="row-title">
-          <a href={articleLink(item.id)} target="_blank" rel="noopener noreferrer" onClick={() => onRead(item.id)}>
+          <a href={articleLink(item.id)} onClick={() => onRead(item.id)}>
             {item.title}
           </a>
           <ArrowRightIcon size={15} className="row-arrow" />

@@ -56,7 +56,7 @@ export function SavedList({ saved, sourcesById, onUnsave }: Pick<RailProps, 'sav
     <ul className="saved-list">
       {saved.map((item) => (
         <li key={item.id} className="saved-item">
-          <a href={articleLink(item.id)} target="_blank" rel="noopener noreferrer">
+          <a href={articleLink(item.id)}>
             {item.title}
           </a>
           <span className="saved-meta">

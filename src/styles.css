@@ -167,7 +167,7 @@ button:disabled {
   color: var(--accent);
 }
 
-.chip:hover:not(:disabled) {
+.chip:not(.on):hover:not(:disabled) {
   border-color: var(--ink-3);
   color: var(--ink);
 }

@@ -98,6 +98,12 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }, [])
 
+  /** 右侧选择来源时只重置分类，取消来源和点击时间线来源时保留当前分类。 */
+  const pickRailSource = (id: string | null) => {
+    if (id !== null) setTopic('all')
+    pickSource(id)
+  }
+
   const handlers: RowHandlers = useMemo(
     () => ({
       isNew: (id) => newIds.has(id),
@@ -268,7 +274,7 @@ export default function App() {
               refreshing={state?.refreshing ?? false}
               refreshMinutes={state?.refreshMinutes ?? 10}
               activeSource={sourceId}
-              onPickSource={pickSource}
+              onPickSource={pickRailSource}
               saved={savedItems}
               sourcesById={sourcesById}
               onUnsave={handlers.onToggleSaved}

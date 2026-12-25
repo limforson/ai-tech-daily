@@ -33,7 +33,7 @@ export function Lead({ lead, rest, sources, now, isNew, onRead }: LeadProps) {
           {leadSource?.state === 'stale' && <span className="tag tag-warn">缓存</span>}
         </p>
         <h2 className="lead-title">
-          <a href={articleLink(lead.id)} target="_blank" rel="noopener noreferrer" onClick={() => onRead(lead.id)}>
+          <a href={articleLink(lead.id)} onClick={() => onRead(lead.id)}>
             {lead.title}
           </a>
           {isNew(lead.id) && <span className="seal seal-new">新</span>}
@@ -50,7 +50,7 @@ export function Lead({ lead, rest, sources, now, isNew, onRead }: LeadProps) {
               <li key={item.id}>
                 <span className="lead-index">{String(index + 1).padStart(2, '0')}</span>
                 <div className="lead-item">
-                  <a href={articleLink(item.id)} target="_blank" rel="noopener noreferrer" onClick={() => onRead(item.id)}>
+                  <a href={articleLink(item.id)} onClick={() => onRead(item.id)}>
                     {item.title}
                     {isNew(item.id) && <span className="seal seal-new">新</span>}
                   </a>
